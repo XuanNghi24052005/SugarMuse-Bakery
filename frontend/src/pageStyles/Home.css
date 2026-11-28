@@ -480,7 +480,32 @@ button {
   background: #f5c5c0;
   color: var(--home-brown);
   font-size: 22px;
+  font-weight: 700;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 12px rgba(201, 95, 92, 0.15);
+}
+
+.home-product-add:hover {
+  background: var(--home-rose);
+  color: #ffffff;
+  transform: scale(1.1);
+  box-shadow: 0 6px 16px rgba(201, 95, 92, 0.3);
+}
+
+.home-product-add:active {
+  transform: scale(0.95);
+}
+
+.home-product-add.added {
+  background: #2e7d32;
+  color: #ffffff;
+  font-size: 18px;
+  transform: scale(1.08);
+  box-shadow: 0 6px 16px rgba(46, 125, 50, 0.3);
 }
 
 .home-view-all {

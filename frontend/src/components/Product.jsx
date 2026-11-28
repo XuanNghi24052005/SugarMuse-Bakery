@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useCart } from "../Context/Cartcontext";
@@ -35,6 +35,7 @@ const PlusIcon = () => (
 );
 
 const Product = ({ product }) => {
+  const [added, setAdded] = useState(false);
   const { addToCart } = useCart();
 
   const {
@@ -69,6 +70,8 @@ const Product = ({ product }) => {
       },
       1
     );
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1500);
     showToast.success(`Added ${product.name} to cart!`);
   };
 
@@ -129,11 +132,12 @@ const Product = ({ product }) => {
 
           <button
             type="button"
-            className="boutique-add-button"
+            className={`boutique-add-button ${added ? "added" : ""}`}
             onClick={handleAddToCart}
             aria-label={`Add ${product.name} to cart`}
+            title={added ? "Added to Cart!" : `Add ${product.name} to cart`}
           >
-            <PlusIcon />
+            {added ? "✓" : <PlusIcon />}
           </button>
         </div>
       </div>

@@ -715,6 +715,15 @@
   transform: translateY(-2px);
 }
 
+.boutique-add-button.added {
+  background: #2e7d32;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  transform: scale(1.08);
+  box-shadow: 0 6px 16px rgba(46, 125, 50, 0.3);
+}
+
 /* ------------------------------------------------------------------
    PHÂN TRANG
 ------------------------------------------------------------------- */

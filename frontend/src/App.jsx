@@ -2,7 +2,10 @@ import React from "react";
 import {
   Routes,
   Route,
+  Navigate,
 } from "react-router-dom";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 import Navbar from "./components/Navbar";
 import RecentlyViewed from "./pages/RecentlyViewed";
@@ -18,9 +21,6 @@ import Account from "./pages/Account";
 import Auth from "./pages/Auth";
 import Checkout from "./pages/Checkout";
 import ForgotPassword from "./pages/ForgotPassword";
-import {
-  Navigate,
-} from "react-router-dom";
 
 import AdminLayout from "./Admin/AdminLayout";
 import AdminLogin from "./Admin/AdminLogin";
@@ -39,6 +39,18 @@ function App() {
   return (
     <>
       <Navbar />
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
+        hideProgressBar={false}
+        newestOnTop
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="light"
+      />
 
       <Routes>
         <Route

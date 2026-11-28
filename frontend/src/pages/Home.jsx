@@ -61,33 +61,50 @@ const categories = [
 
 const bestSellers = [
   {
-    _id: "2",
+    _id: "6b0663b1cd24abcfc41416e4",
+    id: "6b0663b1cd24abcfc41416e4",
     name: "Strawberry Cream Cake",
     price: 32,
+    stock: 25,
+    category: "Cake",
     image: "/images/products/strawberry-cake.jpg",
+    description: "Fluffy sponge layered with fresh Chantilly cream and sweet strawberries.",
   },
   {
-    _id: "9",
+    _id: "6b0663b1cd24abcfc41416f2",
+    id: "6b0663b1cd24abcfc41416f2",
     name: "Butter Croissant",
     price: 4.5,
+    stock: 50,
+    category: "Pastry",
     image: "/images/products/croissant.jpg",
+    description: "Golden, crisp on the outside, honeycomb airy inside with rich French butter.",
   },
   {
-    _id: "12",
+    _id: "6b0663b1cd24abcfc41416f8",
+    id: "6b0663b1cd24abcfc41416f8",
     name: "Fresh Fruit Tart",
     price: 8,
+    stock: 25,
+    category: "Pastry",
     image: "/images/products/fruit-tart.jpg",
+    description: "Crisp sable crust filled with silky vanilla cream and colorful fresh berries.",
   },
   {
-    _id: "25",
+    _id: "6b0663b1cd24abcfc4141712",
+    id: "6b0663b1cd24abcfc4141712",
     name: "Macaron Gift Box",
     price: 24,
+    stock: 20,
+    category: "Gift Box",
     image: "/images/products/macaron-box.jpg",
+    description: "Assortment of handmade French macarons in seasonal pastel flavors.",
   },
 ];
 
 const Home = () => {
   const [products, setProducts] = useState(bestSellers);
+  const [addedId, setAddedId] = useState(null);
   const { addToCart } = useCart();
 
   useEffect(() => {
@@ -103,8 +120,12 @@ const Home = () => {
         ) {
           const mapped = data.products.map((p) => ({
             _id: p._id,
+            id: p._id,
             name: p.name,
-            price: p.price,
+            price: Number(p.price) || 0,
+            stock: p.stock !== undefined ? Number(p.stock) : 25,
+            category: p.category || "Gift Box",
+            flavor: p.flavor || "",
             description: p.description || "",
             image:
               Array.isArray(p.image) && p.image.length > 0
@@ -132,8 +153,31 @@ const Home = () => {
 
   const navigate = useNavigate();
 
-  const handleAddToCart = (product) => {
-    addToCart(product);
+  const handleAddToCart = (e, product) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    const itemStock = product.stock !== undefined ? Number(product.stock) : 25;
+    if (itemStock <= 0) {
+      showToast.error("This treat is currently out of stock.");
+      return;
+    }
+    addToCart(
+      {
+        ...product,
+        _id: product._id || product.id,
+        id: product._id || product.id,
+        price: Number(product.price) || 0,
+        stock: itemStock,
+      },
+      1
+    );
+    setAddedId(product._id);
+    setTimeout(() => {
+      setAddedId((curr) => (curr === product._id ? null : curr));
+    }, 1500);
+
     showToast.success(`Added ${product.name} to cart!`);
   };
 
@@ -334,13 +378,14 @@ const Home = () => {
 
                   <button
                     type="button"
-                    className="home-product-add"
+                    className={`home-product-add ${addedId === product._id ? "added" : ""}`}
                     aria-label={`Add ${product.name} to cart`}
-                    onClick={() =>
-                      handleAddToCart(product)
+                    title={addedId === product._id ? "Added to Cart!" : `Add ${product.name} to cart`}
+                    onClick={(e) =>
+                      handleAddToCart(e, product)
                     }
                   >
-                    +
+                    {addedId === product._id ? "✓" : "+"}
                   </button>
                 </div>
               </article>
