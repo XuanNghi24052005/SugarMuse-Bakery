@@ -9,8 +9,15 @@
     "seed": "node backend/seeder.js",
     "build": "npm install && npm install --prefix frontend && npm run build --prefix frontend"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "sugarmuse",
+    "bakery",
+    "ecommerce",
+    "mern-stack",
+    "stripe",
+    "react"
+  ],
+  "author": "Sugar Muse Bakery",
   "license": "ISC",
   "type": "module",
   "dependencies": {

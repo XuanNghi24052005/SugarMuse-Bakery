@@ -1,3 +1,5 @@
+# Sugar Muse Bakery - Git Ignore Configuration
+
 # dependencies
 node_modules/
 /frontend/node_modules
