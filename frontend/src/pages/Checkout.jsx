@@ -491,7 +491,7 @@ const Checkout = () => {
   if (submitted) {
     return (
       <main className="checkout-page">
-        <section className="checkout-success">
+        <section className="checkout-success checkout-success-wide">
           <div className="checkout-success-heart">
             ♡
           </div>
@@ -519,24 +519,113 @@ const Checkout = () => {
           </p>
 
           {placedOrder && (
-            <div className="checkout-success-order">
-              <span>
-                ORDER NUMBER
-              </span>
+            <div className="luxury-bill-card">
+              <div className="luxury-bill-header">
+                <div className="luxury-bill-order-info">
+                  <span className="luxury-bill-label">Official Receipt</span>
+                  <h3 className="luxury-bill-order-number">
+                    #{placedOrder.id?.slice(-8).toUpperCase()}
+                  </h3>
+                  <small style={{ color: "#9a7b74", fontSize: "12px", marginTop: "2px" }}>
+                    {new Date(placedOrder.createdAt || Date.now()).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </small>
+                </div>
 
-              <strong>
-                #
-                {
-                  placedOrder.id
-                }
-              </strong>
+                <div
+                  className="luxury-bill-badge"
+                  style={{
+                    background: "#fef3c7",
+                    color: "#92400e",
+                    borderColor: "#fde68a",
+                  }}
+                >
+                  <span style={{ fontSize: "14px" }}>✓</span>
+                  <span>CASH ON DELIVERY</span>
+                </div>
+              </div>
 
-              <small>
-                Total: $
-                {Number(
-                  placedOrder.total
-                ).toFixed(2)}
-              </small>
+              <div className="luxury-bill-grid">
+                <div className="luxury-bill-grid-cell">
+                  <span className="cell-title">Total Due</span>
+                  <span className="cell-value highlight">
+                    ${Number(placedOrder.total).toFixed(2)}
+                  </span>
+                </div>
+
+                <div className="luxury-bill-grid-cell">
+                  <span className="cell-title">Payment Method</span>
+                  <span className="cell-value">Cash on Delivery</span>
+                </div>
+
+                <div className="luxury-bill-grid-cell">
+                  <span className="cell-title">Delivery Destination</span>
+                  <span className="cell-value">
+                    {placedOrder.customer?.city || "Ho Chi Minh City"}
+                  </span>
+                </div>
+              </div>
+
+              {Array.isArray(placedOrder.items) && placedOrder.items.length > 0 && (
+                <div className="luxury-bill-items-section">
+                  <div className="luxury-bill-items-header">
+                    <span>Items Ordered ({placedOrder.items.length})</span>
+                    <span>Line Total</span>
+                  </div>
+
+                  {placedOrder.items.map((item, idx) => (
+                    <div key={idx} className="luxury-bill-item-row">
+                      <div className="luxury-bill-item-left">
+                        <div className="luxury-bill-item-img">
+                          <img
+                            src={item.image || "/images/products/strawberry-cake.jpg"}
+                            alt={item.name}
+                            onError={(e) => {
+                              e.target.src = "/images/products/strawberry-cake.jpg";
+                            }}
+                          />
+                        </div>
+                        <div className="luxury-bill-item-meta">
+                          <span className="item-name">{item.name}</span>
+                          <span className="item-sub">
+                            Qty: {item.quantity} × ${Number(item.price).toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <strong className="luxury-bill-item-price">
+                        ${(Number(item.price) * Number(item.quantity)).toFixed(2)}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="luxury-bill-breakdown">
+                <div className="luxury-bill-breakdown-row">
+                  <span>Items Subtotal</span>
+                  <strong>${Number(placedOrder.subtotal).toFixed(2)}</strong>
+                </div>
+
+                <div className="luxury-bill-breakdown-row">
+                  <span>Delivery Fee</span>
+                  <span>
+                    {Number(placedOrder.shipping) > 0
+                      ? `$${Number(placedOrder.shipping).toFixed(2)}`
+                      : "Free Delivery"}
+                  </span>
+                </div>
+
+                <div className="luxury-bill-breakdown-row total-row">
+                  <span>Grand Total</span>
+                  <strong>${Number(placedOrder.total).toFixed(2)}</strong>
+                </div>
+              </div>
             </div>
           )}
 
@@ -545,8 +634,7 @@ const Checkout = () => {
               to="/products"
               className="checkout-primary-button"
             >
-              Continue Shopping
-
+              <span>Continue Shopping</span>
               <ArrowIcon />
             </Link>
 

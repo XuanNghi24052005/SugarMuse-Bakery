@@ -1048,3 +1048,240 @@
 .checkout-free-shipping-note strong {
   color: #c75450;
 }
+
+/* Luxury Bakery Bill / Invoice */
+.checkout-success.checkout-success-wide {
+  width: min(780px, calc(100% - 32px));
+  max-width: 780px;
+}
+
+.luxury-bill-card {
+  width: 100%;
+  margin: 24px auto 32px;
+  background: #ffffff;
+  border: 1.5px solid #f2ded9;
+  border-radius: 24px;
+  padding: 34px 38px;
+  text-align: left;
+  box-shadow: 0 14px 40px rgba(87, 35, 28, 0.06);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.luxury-bill-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1.5px solid #f6e6e2;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+}
+
+.luxury-bill-order-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.luxury-bill-label {
+  font-size: 11px !important;
+  letter-spacing: 2px !important;
+  font-weight: 800 !important;
+  color: #a47972 !important;
+  text-transform: uppercase;
+}
+
+.luxury-bill-order-number {
+  font-family: "DM Serif Display", serif;
+  font-size: 26px !important;
+  color: #57231c !important;
+  margin: 0 !important;
+  line-height: 1.2;
+  font-weight: 400;
+}
+
+.luxury-bill-badge {
+  background: #e8f5e9;
+  color: #2e7d32;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  border: 1px solid #c8e6c9;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.luxury-bill-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  background: #fff8f6;
+  border: 1px solid #f7e6e2;
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-bottom: 24px;
+  box-sizing: border-box;
+}
+
+.luxury-bill-grid-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.luxury-bill-grid-cell .cell-title {
+  font-size: 11px;
+  color: #9a7b74;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.luxury-bill-grid-cell .cell-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: #57231c;
+}
+
+.luxury-bill-grid-cell .cell-value.highlight {
+  font-size: 24px;
+  font-weight: 800;
+  color: #c75450;
+  font-family: "DM Serif Display", serif;
+  line-height: 1;
+}
+
+.luxury-bill-items-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.luxury-bill-items-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  letter-spacing: 1.5px;
+  font-weight: 800;
+  color: #a47972;
+  text-transform: uppercase;
+  border-bottom: 1px solid #f6e6e2;
+  padding-bottom: 10px;
+}
+
+.luxury-bill-item-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px dashed #f6e6e2;
+  box-sizing: border-box;
+}
+
+.luxury-bill-item-row:last-child {
+  border-bottom: none;
+}
+
+.luxury-bill-item-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.luxury-bill-item-img {
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+  background: #fdf1ee;
+  border: 1px solid #fae4df;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.luxury-bill-item-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.luxury-bill-item-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.luxury-bill-item-meta .item-name {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #57231c;
+}
+
+.luxury-bill-item-meta .item-sub {
+  font-size: 13px;
+  color: #8d6b64;
+}
+
+.luxury-bill-item-price {
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #57231c;
+}
+
+.luxury-bill-breakdown {
+  width: 100%;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1.5px solid #f6e6e2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.luxury-bill-breakdown-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13.5px;
+  color: #7b5d56;
+}
+
+.luxury-bill-breakdown-row.total-row {
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1.5px dashed #edd5ce;
+  font-size: 17px;
+  font-weight: 800;
+  color: #57231c;
+}
+
+.luxury-bill-breakdown-row.total-row strong {
+  font-family: "DM Serif Display", serif;
+  font-size: 26px;
+  color: #c75450;
+}
+
+@media (max-width: 650px) {
+  .luxury-bill-card {
+    padding: 22px 18px;
+  }
+  .luxury-bill-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 16px;
+  }
+  .luxury-bill-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}

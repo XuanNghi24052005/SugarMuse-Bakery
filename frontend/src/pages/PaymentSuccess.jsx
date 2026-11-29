@@ -212,9 +212,32 @@ const PaymentSuccess = () => {
     ? Number(order.totalPrice).toFixed(2)
     : "0.00";
 
+  const orderDateStr = new Date(
+    order?.paidAt || order?.createdAt || Date.now()
+  ).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  const fullDestination = [
+    order?.shippingInfo?.address,
+    order?.shippingInfo?.state,
+    order?.shippingInfo?.city,
+  ]
+    .filter(Boolean)
+    .join(", ") || (order?.shippingInfo?.city || "Ho Chi Minh City");
+
+  const itemsList =
+    Array.isArray(order?.orderItems) && order.orderItems.length > 0
+      ? order.orderItems
+      : [];
+
   return (
     <main className="checkout-page">
-      <section className="checkout-success" style={{ maxWidth: 760 }}>
+      <section className="checkout-success checkout-success-wide">
         <div
           className="checkout-success-heart"
           style={{
@@ -237,172 +260,109 @@ const PaymentSuccess = () => {
           now confirmed and our bakers are preparing your sweet delicacies with love.
         </p>
 
-        <div
-          className="checkout-success-order"
-          style={{
-            background: "#fffaf9",
-            border: "1px solid #f1ded9",
-            borderRadius: 20,
-            padding: "24px 30px",
-            width: "100%",
-            maxWidth: 620,
-            margin: "0 auto 28px",
-            textAlign: "left",
-            boxShadow: "0 6px 18px rgba(199, 84, 80, 0.05)",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              borderBottom: "1px solid #f2ded9",
-              paddingBottom: 14,
-              marginBottom: 16,
-            }}
-          >
-            <div>
-              <span
-                style={{
-                  fontSize: 10,
-                  letterSpacing: 2,
-                  fontWeight: 900,
-                  color: "#a47972",
-                }}
-              >
-                ORDER NUMBER
-              </span>
-              <h3
-                style={{
-                  fontFamily: "DM Serif Display, serif",
-                  fontSize: 22,
-                  color: "#57231c",
-                  margin: "2px 0 0",
-                }}
-              >
-                #{orderNumber}
-              </h3>
+        <div className="luxury-bill-card">
+          <div className="luxury-bill-header">
+            <div className="luxury-bill-order-info">
+              <span className="luxury-bill-label">Official Receipt</span>
+              <h3 className="luxury-bill-order-number">#{orderNumber}</h3>
+              <small style={{ color: "#9a7b74", fontSize: "12px", marginTop: "2px" }}>
+                {orderDateStr}
+              </small>
             </div>
 
-            <div
-              style={{
-                background: "#e8f5e9",
-                color: "#2e7d32",
-                padding: "4px 12px",
-                borderRadius: 999,
-                fontSize: 11,
-                fontWeight: 800,
-                letterSpacing: 0.5,
-              }}
-            >
-              PAID VIA STRIPE
+            <div className="luxury-bill-badge">
+              <span style={{ fontSize: "14px" }}>✓</span>
+              <span>PAID VIA STRIPE</span>
             </div>
           </div>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-              gap: 12,
-              marginBottom: 16,
-              fontSize: 12,
-              color: "#6b4e47",
-            }}
-          >
-            <div>
-              <span style={{ fontSize: 10, color: "#9a7b74", display: "block" }}>
-                Total Paid
+          <div className="luxury-bill-grid">
+            <div className="luxury-bill-grid-cell">
+              <span className="cell-title">Total Paid</span>
+              <span className="cell-value highlight">${totalAmount}</span>
+            </div>
+
+            <div className="luxury-bill-grid-cell">
+              <span className="cell-title">Payment Method</span>
+              <span className="cell-value">Credit / Debit Card (Stripe)</span>
+            </div>
+
+            <div className="luxury-bill-grid-cell">
+              <span className="cell-title">Delivery Destination</span>
+              <span className="cell-value" title={fullDestination}>
+                {order?.shippingInfo?.city || fullDestination}
               </span>
-              <strong style={{ fontSize: 17, color: "#c75450" }}>
-                ${totalAmount}
+            </div>
+          </div>
+
+          {itemsList.length > 0 && (
+            <div className="luxury-bill-items-section">
+              <div className="luxury-bill-items-header">
+                <span>Items Ordered ({itemsList.length})</span>
+                <span>Line Total</span>
+              </div>
+
+              {itemsList.map((item, idx) => {
+                const itemImg =
+                  item.image || "/images/products/strawberry-cake.jpg";
+                const itemQty = Number(item.quantity) || 1;
+                const itemPrice = Number(item.price) || 0;
+                const lineTotal = (itemQty * itemPrice).toFixed(2);
+
+                return (
+                  <div key={idx} className="luxury-bill-item-row">
+                    <div className="luxury-bill-item-left">
+                      <div className="luxury-bill-item-img">
+                        <img
+                          src={itemImg}
+                          alt={item.name}
+                          onError={(e) => {
+                            e.target.src = "/images/products/strawberry-cake.jpg";
+                          }}
+                        />
+                      </div>
+                      <div className="luxury-bill-item-meta">
+                        <span className="item-name">{item.name}</span>
+                        <span className="item-sub">
+                          Qty: {itemQty} × ${itemPrice.toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <strong className="luxury-bill-item-price">
+                      ${lineTotal}
+                    </strong>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="luxury-bill-breakdown">
+            <div className="luxury-bill-breakdown-row">
+              <span>Items Subtotal</span>
+              <strong>
+                $
+                {order?.itemPrice
+                  ? Number(order.itemPrice).toFixed(2)
+                  : totalAmount}
               </strong>
             </div>
 
-            <div>
-              <span style={{ fontSize: 10, color: "#9a7b74", display: "block" }}>
-                Payment Method
+            <div className="luxury-bill-breakdown-row">
+              <span>Delivery Fee</span>
+              <span>
+                {order?.shippingPrice && Number(order.shippingPrice) > 0
+                  ? `$${Number(order.shippingPrice).toFixed(2)}`
+                  : "Free Delivery"}
               </span>
-              <strong style={{ color: "#57231c" }}>Credit / Debit Card</strong>
             </div>
 
-            {order?.shippingInfo?.city && (
-              <div>
-                <span style={{ fontSize: 10, color: "#9a7b74", display: "block" }}>
-                  Delivery Destination
-                </span>
-                <strong style={{ color: "#57231c" }}>
-                  {order.shippingInfo.city}
-                </strong>
-              </div>
-            )}
+            <div className="luxury-bill-breakdown-row total-row">
+              <span>Grand Total</span>
+              <strong>${totalAmount}</strong>
+            </div>
           </div>
-
-          {Array.isArray(order?.orderItems) && order.orderItems.length > 0 && (
-            <div
-              style={{
-                borderTop: "1px dashed #f2ded9",
-                paddingTop: 14,
-                display: "flex",
-                flexDirection: "column",
-                gap: 10,
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 10,
-                  letterSpacing: 1.5,
-                  fontWeight: 800,
-                  color: "#a47972",
-                }}
-              >
-                ITEMS ORDERED ({order.orderItems.length})
-              </span>
-              {order.orderItems.map((item, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    fontSize: 12.5,
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <div
-                      style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: 8,
-                        background: "#f8dfda",
-                        overflow: "hidden",
-                        flexShrink: 0,
-                      }}
-                    >
-                      <img
-                        src={item.image || "/images/products/strawberry-cake.jpg"}
-                        alt={item.name}
-                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                        onError={(e) => {
-                          e.target.src = "/images/products/strawberry-cake.jpg";
-                        }}
-                      />
-                    </div>
-                    <div>
-                      <span style={{ fontWeight: 700, color: "#57231c" }}>
-                        {item.name}
-                      </span>
-                      <small style={{ color: "#9a7b74", display: "block" }}>
-                        Qty: {item.quantity} × ${Number(item.price).toFixed(2)}
-                      </small>
-                    </div>
-                  </div>
-                  <strong style={{ color: "#57231c" }}>
-                    ${(Number(item.price) * Number(item.quantity)).toFixed(2)}
-                  </strong>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
 
         <div className="checkout-success-actions">
