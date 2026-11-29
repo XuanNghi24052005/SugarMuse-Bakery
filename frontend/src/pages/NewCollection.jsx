@@ -171,7 +171,7 @@ const NewCollection = () => {
                 handleAddToCart(strawberryShortcake)
               }
             >
-              Add to Cart +
+              Add to Cart
             </button>
           </div>
         </section>
@@ -214,7 +214,7 @@ const NewCollection = () => {
                 handleAddToCart(strawberryRoll)
               }
             >
-              Add to Cart +
+              Add to Cart
             </button>
           </div>
 
@@ -285,7 +285,7 @@ const NewCollection = () => {
                       handleAddToCart(product)
                     }
                   >
-                    Add to Cart +
+                    Add to Cart
                   </button>
                 </div>
               </article>
