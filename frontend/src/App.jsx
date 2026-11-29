@@ -20,6 +20,7 @@ import Wishlist from "./pages/Wishlist";
 import Account from "./pages/Account";
 import Auth from "./pages/Auth";
 import Checkout from "./pages/Checkout";
+import PaymentSuccess from "./pages/PaymentSuccess";
 import ForgotPassword from "./pages/ForgotPassword";
 
 import AdminLayout from "./Admin/AdminLayout";
@@ -116,6 +117,16 @@ function App() {
         <Route
           path="/checkout"
           element={<Checkout />}
+        />
+
+        <Route
+          path="/paymentSuccess"
+          element={<PaymentSuccess />}
+        />
+
+        <Route
+          path="/payment/success"
+          element={<PaymentSuccess />}
         />
 
         {/* Admin Portal Authentication - unified under /login */}

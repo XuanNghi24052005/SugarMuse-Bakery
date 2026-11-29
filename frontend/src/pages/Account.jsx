@@ -11,6 +11,7 @@ import {
 import {
   useAuth,
 } from "../Context/Authcontext";
+import axiosInstance from "../utils/axiosInstance";
 
 import AccountWishlist from "../components/AccountWishlist";
 
@@ -253,22 +254,57 @@ const Account = () => {
       return;
     }
 
+    let localList = [];
     try {
       const savedOrders =
         localStorage.getItem(
           "sugarMuseOrders"
         );
 
-      setOrders(
-        savedOrders
-          ? JSON.parse(
-              savedOrders
-            )
-          : []
-      );
+      localList = savedOrders
+        ? JSON.parse(
+            savedOrders
+          )
+        : [];
+      setOrders(localList);
     } catch {
       setOrders([]);
     }
+
+    // Also fetch real orders from server to synchronize
+    const fetchUserOrders = async () => {
+      try {
+        const { data } = await axiosInstance.get("/api/v1/orders");
+        if (data.success && Array.isArray(data.orders)) {
+          const merged = [...localList];
+          data.orders.forEach((serverOrder) => {
+            const sid = serverOrder._id?.toString();
+            const exists = merged.some(
+              (o) => (o._id && o._id.toString() === sid) || o.id === sid
+            );
+            if (!exists) {
+              merged.push({
+                ...serverOrder,
+                id: sid,
+                status: serverOrder.orderStatus || "Preparing",
+                total: serverOrder.totalPrice,
+                items: serverOrder.orderItems || [],
+              });
+            }
+          });
+          setOrders(merged);
+          try {
+            localStorage.setItem("sugarMuseOrders", JSON.stringify(merged));
+          } catch {
+            // ignore
+          }
+        }
+      } catch {
+        // Fall back to localList
+      }
+    };
+
+    fetchUserOrders();
   }, [activeSection]);
 
   if (
@@ -335,15 +371,12 @@ const Account = () => {
   const getItemsCount = (
     order
   ) => {
-    if (
-      !Array.isArray(
-        order?.items
-      )
-    ) {
+    const list = order?.items || order?.orderItems || [];
+    if (!Array.isArray(list)) {
       return 0;
     }
 
-    return order.items.reduce(
+    return list.reduce(
       (
         total,
         item
@@ -357,23 +390,29 @@ const Account = () => {
   };
 
   const getPaymentLabel = (
-    method
+    method,
+    order
   ) => {
     if (
-      method === "card"
+      method === "card" ||
+      order?.paymentInfo?.status === "succeeded" ||
+      order?.paymentMethod === "card"
     ) {
-      return "Card Payment";
+      return "Card Payment (Stripe)";
     }
 
     if (
-      method === "cash"
+      method === "cash" ||
+      order?.paymentInfo?.status === "Cash on Delivery" ||
+      order?.paymentMethod === "cash"
     ) {
       return "Cash on Delivery";
     }
 
     return (
       method ||
-      "Payment"
+      order?.paymentInfo?.status ||
+      "Paid"
     );
   };
 
@@ -382,11 +421,13 @@ const Account = () => {
   ) => {
     const customer =
       order?.customer || {};
+    const shipping =
+      order?.shippingInfo || {};
 
     return [
-      customer.address,
-      customer.district,
-      customer.city,
+      customer.address || shipping.address,
+      customer.district || shipping.state,
+      customer.city || shipping.city,
     ]
       .filter(Boolean)
       .join(", ");
@@ -1130,7 +1171,8 @@ const Account = () => {
 
                             <strong>
                               {getPaymentLabel(
-                                order.paymentMethod
+                                order.paymentMethod,
+                                order
                               )}
                             </strong>
                           </div>
@@ -1142,21 +1184,21 @@ const Account = () => {
 
                             <strong>
                               {formatPrice(
-                                order.total
+                                order.total !== undefined
+                                  ? order.total
+                                  : order.totalPrice
                               )}
                             </strong>
                           </div>
                         </div>
 
                         {Array.isArray(
-                          order.items
+                          order.items || order.orderItems
                         ) &&
-                          order
-                            .items
-                            .length >
+                          (order.items || order.orderItems).length >
                             0 && (
                             <div className="account-order-products">
-                              {order.items.map(
+                              {(order.items || order.orderItems).map(
                                 (
                                   item,
                                   index
@@ -1165,6 +1207,7 @@ const Account = () => {
                                     className="account-order-product"
                                     key={
                                       item.id ||
+                                      item._id ||
                                       `${order.id}-${index}`
                                     }
                                   >

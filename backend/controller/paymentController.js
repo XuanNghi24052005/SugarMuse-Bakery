@@ -1,3 +1,4 @@
+import mongoose from "mongoose"
 import stripe from "../utils/stripe.js"
 import Order from "../models/orderModel.js"
 import OrderDetail from "../models/orderDetailModel.js"
@@ -33,24 +34,32 @@ export const getPaymentStatus = handleAsyncError(async (req, res, next) => {
     // Deduct stock for each product in the order
     const orderItems = await OrderDetail.find({ order: order._id })
     for (const item of orderItems) {
-      const product = await Product.findById(item.product)
-      if (product) {
-        product.stock = Math.max(0, product.stock - item.quantity)
-        await product.save({ validateBeforeSave: false })
+      if (mongoose.Types.ObjectId.isValid(item.product)) {
+        const product = await Product.findById(item.product)
+        if (product) {
+          product.stock = Math.max(0, product.stock - item.quantity)
+          await product.save({ validateBeforeSave: false })
+        }
       }
     }
 
     // Create Notification for the user
     await createNotification({
       userId: order.user,
+      title: "Payment Confirmed",
       message: `Your order #${order._id.toString().slice(-6)} of $${order.totalPrice ? order.totalPrice.toFixed(2) : 0} has been confirmed.`,
       type: "order"
     })
   }
 
+  const orderItems = await OrderDetail.find({ order: order._id })
+
   res.status(200).json({
     success: true,
-    order
+    order: {
+      ...order.toObject(),
+      orderItems
+    }
   })
 })
 export const createCheckOutSession = handleAsyncError(async (req, res, next) => {
@@ -75,35 +84,45 @@ export const createCheckOutSession = handleAsyncError(async (req, res, next) => 
   })
 
   // 
-  const orderDetailsData = orderItems.map(item => ({
+  const orderDetailsData = orderItems.map((item) => ({
     order: order._id,
-    product: item.product,
+    product: item.product || item._id || item.id,
     name: item.name,
-    price: item.price,
-    quantity: item.quantity,
-    image: item.image,
-    stock: item.stock
+    price: Number(item.price) || 0,
+    quantity: Math.max(1, Number(item.quantity) || 1),
+    image:
+      typeof item.image === "string"
+        ? item.image
+        : item.image?.[0]?.url || "/images/products/strawberry-cake.jpg",
+    stock: item.stock !== undefined ? Number(item.stock) : 25,
   }))
   await OrderDetail.insertMany(orderDetailsData)
 
-  const line_items = orderItems.map((item) => ({
-    price_data: {
-      currency: "usd",
-      product_data: {
-        name: item.name,
-        images: item.image ? [item.image] : [],
+  const line_items = orderItems.map((item) => {
+    const validImage =
+      typeof item.image === "string" && item.image.startsWith("https://")
+        ? [item.image]
+        : [];
+
+    return {
+      price_data: {
+        currency: "usd",
+        product_data: {
+          name: String(item.name || "Bakery Sweet").trim(),
+          ...(validImage.length > 0 ? { images: validImage } : {}),
+        },
+        unit_amount: Math.round((Number(item.price) || 0) * 100),
       },
-      unit_amount: Math.round(item.price * 100),
-    },
-    quantity: item.quantity,
-  }))
+      quantity: Math.max(1, Number(item.quantity) || 1),
+    };
+  })
 
   if (shippingPrice && shippingPrice > 0) {
     line_items.push({
       price_data: {
         currency: "usd",
         product_data: { name: "Shipping Fee" },
-        unit_amount: Math.round(shippingPrice * 100),
+        unit_amount: Math.round(Number(shippingPrice) * 100),
       },
       quantity: 1,
     })
@@ -114,18 +133,19 @@ export const createCheckOutSession = handleAsyncError(async (req, res, next) => 
       price_data: {
         currency: "usd",
         product_data: { name: "Tax" },
-        unit_amount: Math.round(taxPrice * 100),
+        unit_amount: Math.round(Number(taxPrice) * 100),
       },
       quantity: 1,
     })
   }
 
+  const clientBase = process.env.CLIENT_URL || "http://localhost:5173"
   const session = await stripe.checkout.sessions.create({
     payment_method_types: ["card"],
     line_items,
     mode: "payment",
-    success_url: `${process.env.CLIENT_URL}/paymentSuccess?reference={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${process.env.CLIENT_URL}/order/confirm?payment=cancel`,
+    success_url: `${clientBase}/paymentSuccess?reference={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${clientBase}/checkout?canceled=true`,
     metadata: {
       orderId: order._id.toString()   
     }
@@ -134,5 +154,6 @@ export const createCheckOutSession = handleAsyncError(async (req, res, next) => 
   res.status(200).json({
     success: true,
     url: session.url,
+    orderId: order._id
   })
 })

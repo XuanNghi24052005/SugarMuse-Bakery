@@ -7,8 +7,7 @@ const orderDetailSchema = new mongoose.Schema({
         required: true
     },
     product: {
-        type: mongoose.Schema.ObjectId,
-        ref: "Product",
+        type: mongoose.Schema.Types.Mixed,
         required: true
     },
     name: {

@@ -3,11 +3,11 @@ import mongoose from 'mongoose'
 const orderSchema = new mongoose.Schema({
   shippingInfo: {
     address: { type: String, required: true },
-    city: { type: String, required: true },
-    state: { type: String, required: true },
-    country: { type: String, required: true },
-    pinCode: { type: Number, required: true },
-    phoneNumber: { type: Number, required: true },
+    city: { type: String, default: "Ho Chi Minh City" },
+    state: { type: String, default: "Vietnam" },
+    country: { type: String, default: "Vietnam" },
+    pinCode: { type: mongoose.Schema.Types.Mixed, default: 70000 },
+    phoneNumber: { type: mongoose.Schema.Types.Mixed, required: true },
   },
   orderStatus: {
     type: String,

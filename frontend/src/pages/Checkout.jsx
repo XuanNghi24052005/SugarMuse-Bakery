@@ -7,6 +7,7 @@ import React, {
 import {
   Link,
   useNavigate,
+  useSearchParams,
 } from "react-router-dom";
 
 import {
@@ -17,6 +18,7 @@ import {
   useAuth,
 } from "../Context/Authcontext";
 import axiosInstance from "../utils/axiosInstance";
+import { showToast } from "../utils/showToast";
 
 import "../pageStyles/Checkout.css";
 
@@ -122,11 +124,17 @@ const Checkout = () => {
 
   const navigate =
     useNavigate();
+  const [searchParams] = useSearchParams();
 
   const [
     paymentMethod,
     setPaymentMethod,
   ] = useState("cash");
+
+  const [
+    isSubmitting,
+    setIsSubmitting,
+  ] = useState(false);
 
   const [
     submitted,
@@ -161,6 +169,12 @@ const Checkout = () => {
       return null;
     }
   });
+
+  useEffect(() => {
+    if (searchParams.get("canceled") === "true") {
+      showToast.info("Card payment was canceled. You can try again or select Cash on Delivery.");
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -314,7 +328,7 @@ const Checkout = () => {
     );
   };
 
-  const handleSubmit = (
+  const handleSubmit = async (
     event
   ) => {
     event.preventDefault();
@@ -325,92 +339,149 @@ const Checkout = () => {
       !formData.phone.trim() ||
       !formData.address.trim()
     ) {
+      showToast.error("Please fill in your name, email, phone number, and street address.");
       return;
     }
 
     if (
       cartItems.length === 0
     ) {
+      showToast.error("Your cart is empty.");
       return;
     }
 
-    const newOrder = {
-      id: `SM${Date.now()}`,
+    setIsSubmitting(true);
 
-      customer: {
-        fullName:
-          formData.fullName,
-        email:
-          formData.email,
-        phone:
-          formData.phone,
-        address:
-          formData.address,
-        city:
-          formData.city,
-        district:
-          formData.district,
-        note:
-          formData.note,
-      },
-
-      items:
-        cartItems.map(
-          (item) => ({
-            ...item,
-          })
-        ),
-
-      subtotal,
-      shipping:
-        shippingFee,
-      total,
-
-      paymentMethod,
-
-      status:
-        "Preparing",
-
-      createdAt:
-        new Date().toISOString(),
+    const shippingInfo = {
+      address: formData.address.trim(),
+      city: formData.city?.trim() || "Ho Chi Minh City",
+      state: formData.district?.trim() || "Default",
+      country: "Vietnam",
+      pinCode: formData.district?.trim() || "70000",
+      phoneNumber: formData.phone.trim(),
     };
 
-    try {
-      const savedOrders =
-        localStorage.getItem(
-          "sugarMuseOrders"
+    const orderItems = cartItems.map((item) => ({
+      product: item._id || item.id || item.product,
+      name: item.name,
+      price: Number(item.price) || 0,
+      quantity: Math.max(1, Number(item.quantity) || 1),
+      image:
+        typeof item.image === "string"
+          ? item.image
+          : item.image?.[0]?.url || "/images/products/strawberry-cake.jpg",
+      stock: item.stock !== undefined ? Number(item.stock) : 25,
+    }));
+
+    const payload = {
+      shippingInfo,
+      orderItems,
+      itemPrice: subtotal,
+      shippingPrice: shippingFee,
+      taxPrice: 0,
+      totalPrice: total,
+    };
+
+    if (paymentMethod === "card") {
+      try {
+        const { data } = await axiosInstance.post("/api/v1/payment/checkout", payload);
+        if (data.success && data.url) {
+          sessionStorage.removeItem("appliedCoupon");
+          try {
+            sessionStorage.setItem(
+              "sugarMusePendingOrder",
+              JSON.stringify({
+                orderId: data.orderId,
+                customer: formData,
+                items: cartItems,
+                total,
+                shippingFee,
+                subtotal,
+              })
+            );
+          } catch {
+            // ignore
+          }
+          window.location.href = data.url;
+          return;
+        } else {
+          throw new Error(data.message || "Failed to initialize card checkout.");
+        }
+      } catch (err) {
+        console.error("Stripe Checkout Error:", err);
+        showToast.error(
+          err.response?.data?.message ||
+            "Could not initiate Card payment with Stripe. Please try again or select Cash on Delivery."
         );
-
-      const existingOrders =
-        savedOrders
-          ? JSON.parse(
-              savedOrders
-            )
-          : [];
-
-      localStorage.setItem(
-        "sugarMuseOrders",
-        JSON.stringify([
-          newOrder,
-          ...existingOrders,
-        ])
-      );
-    } catch {
-      localStorage.setItem(
-        "sugarMuseOrders",
-        JSON.stringify([
-          newOrder,
-        ])
-      );
+        setIsSubmitting(false);
+      }
+      return;
     }
 
-    setPlacedOrder(
-      newOrder
-    );
+    // Cash on Delivery
+    try {
+      const { data } = await axiosInstance.post("/api/v1/new/order", {
+        ...payload,
+        paymentInfo: {
+          id: `COD-${Date.now()}`,
+          status: "Cash on Delivery",
+        },
+      });
 
-    setSubmitted(true);
+      const createdOrder = data.order || {};
+      const newOrder = {
+        id: createdOrder._id || `SM${Date.now()}`,
+        _id: createdOrder._id,
+        customer: {
+          fullName: formData.fullName,
+          email: formData.email,
+          phone: formData.phone,
+          address: formData.address,
+          city: formData.city,
+          district: formData.district,
+          note: formData.note,
+        },
+        items: cartItems.map((item) => ({ ...item })),
+        orderItems: cartItems.map((item) => ({ ...item })),
+        subtotal,
+        shipping: shippingFee,
+        total,
+        totalPrice: total,
+        paymentMethod: "cash",
+        paymentInfo: {
+          id: `COD-${Date.now()}`,
+          status: "Cash on Delivery",
+        },
+        status: "Preparing",
+        orderStatus: "Preparing",
+        createdAt: new Date().toISOString(),
+      };
 
-    clearCart();
+      try {
+        const savedOrders = localStorage.getItem("sugarMuseOrders");
+        const existingOrders = savedOrders ? JSON.parse(savedOrders) : [];
+        localStorage.setItem(
+          "sugarMuseOrders",
+          JSON.stringify([newOrder, ...existingOrders])
+        );
+      } catch (err) {
+        console.error("Failed to save to local storage", err);
+      }
+
+      sessionStorage.removeItem("appliedCoupon");
+      setPlacedOrder(newOrder);
+      setSubmitted(true);
+      clearCart();
+      showToast.success("Order placed successfully!");
+    } catch (err) {
+      console.error("COD Order placement error:", err);
+      showToast.error(
+        err.response?.data?.message ||
+          "Failed to place order. Please review your details and try again."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (!isAuthenticated) {
@@ -1011,11 +1082,20 @@ const Checkout = () => {
           <button
             type="submit"
             className="checkout-place-order"
+            disabled={isSubmitting || cartItems.length === 0}
+            style={{
+              opacity: isSubmitting ? 0.75 : 1,
+              cursor: isSubmitting ? "not-allowed" : "pointer",
+            }}
           >
             <LockIcon />
 
             <span>
-              Place Order
+              {isSubmitting
+                ? "Processing..."
+                : paymentMethod === "card"
+                ? "Pay with Card (Stripe)"
+                : "Place Order (COD)"}
             </span>
 
             <ArrowIcon />

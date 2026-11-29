@@ -1,3 +1,4 @@
+    import mongoose from "mongoose";
     import Order from "../models/orderModel.js";
     import OrderDetail from "../models/orderDetailModel.js";
     import Product from "../models/productModel.js";
@@ -25,24 +26,25 @@
             shippingPrice,
             totalPrice,
             paymentInfo,
-            paidAt: Date.now(),
+            paidAt: paymentInfo?.status === "succeeded" ? Date.now() : null,
             user: req.user._id,
         });
 
         if (orderItems && orderItems.length > 0) {
             const orderDetailsData = orderItems.map((item) => ({
                 order: order._id,
-                product: item.product,
+                product: item.product || item._id || item.id,
                 name: item.name,
-                price: item.price,
-                quantity: item.quantity,
-                image: item.image,
-                stock: item.stock
+                price: Number(item.price) || 0,
+                quantity: Math.max(1, Number(item.quantity) || 1),
+                image: typeof item.image === "string" ? item.image : (item.image?.[0]?.url || "/images/products/strawberry-cake.jpg"),
+                stock: item.stock !== undefined ? Number(item.stock) : 25
             }));
             await OrderDetail.insertMany(orderDetailsData);
 
             for (const item of orderItems) {
-                await updateQuantity(item.product, item.quantity);
+                const prodId = item.product || item._id || item.id;
+                await updateQuantity(prodId, item.quantity);
             }
         }
 
@@ -220,14 +222,16 @@
 
     // Helper
     async function updateQuantity(productId, quantity) {
-        const product = await Product.findById(productId)
+        if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
+            return;
+        }
+        const product = await Product.findById(productId);
         if (!product) {
-            throw new ErrorHandler("Product not found.", 404)
+            return;
         }
 
-        product.stock -= quantity
-
-        await product.save({ validateBeforeSave: false })
+        product.stock = Math.max(0, product.stock - quantity);
+        await product.save({ validateBeforeSave: false });
     }
 
     // Delete order
